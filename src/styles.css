@@ -24,11 +24,11 @@ img { max-width: 100%; display: block; }
 .app { overflow: hidden; }
 .app.is-transitioning { pointer-events: none; }
 .section { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
-.page-enter { animation: slideInRight 680ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.page-enter { animation: pageQuickFade 140ms ease-out both; }
 
-@keyframes slideInRight {
-  0% { transform: translateX(100%); opacity: 1; }
-  100% { transform: translateX(0); opacity: 1; }
+@keyframes pageQuickFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .site-header { height: 78px; position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: rgba(255,255,255,.92); color: var(--ink); border-bottom: 1px solid rgba(7,23,35,.08); transition: .35s ease; backdrop-filter: blur(16px); }
@@ -754,7 +754,7 @@ footer { position: relative; overflow: hidden; }
   .spec-row:nth-last-child(2) { border-bottom: 1px solid color-mix(in srgb, var(--accent), white 80%); }
 }
 
-/* Synchronized 1:1 Page Slide — smooth continuous slide, no cascading */
+/* Minimal ultra-fast & smooth page transition */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   mix-blend-mode: normal !important;
@@ -763,18 +763,22 @@ footer { position: relative; overflow: hidden; }
   isolation: isolate !important;
 }
 ::view-transition-old(root) {
-  animation: slideOutLeft 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vtQuickOut 120ms ease-out both;
 }
 ::view-transition-new(root) {
-  animation: slideInRight 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vtQuickIn 140ms ease-out both;
 }
-@keyframes slideOutLeft {
-  0% { transform: translateX(0); opacity: 1; }
-  100% { transform: translateX(-100%); opacity: 1; }
+@keyframes vtQuickOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes vtQuickIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 ::view-transition-group(root) {
-  animation-duration: 680ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: 140ms;
+  animation-timing-function: ease-out;
 }
 
 /* Darker glass header aesthetic */
