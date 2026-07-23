@@ -81,7 +81,7 @@ export const processSteps = [
 ]
 
 export const trustStats = [
-  ['12+', 'Years of Experience'],
+  ['14+', 'Years of Experience'],
   ['250+', 'Global Partners'],
   ['98%', 'On-time Delivery'],
   ['24/7', 'Customer Support'],

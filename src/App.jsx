@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight, Box, Check, ChevronDown, ChevronRight, Clock3, Globe2,
-  Mail, MapPin, Menu, MoveRight, PackageCheck, Phone, Play, Search,
-  ShieldCheck, Ship, Sparkles, X,
+  Mail, MapPin, Menu, MoveRight, Phone, Play, Search,
+  ShieldCheck, Sparkles, X, FileText, CalendarCheck, Ship, Truck,
 } from 'lucide-react'
 import { containers, filters, processSteps, services, trustStats } from './data'
 
@@ -27,29 +27,35 @@ function useRoute() {
     return paths[path] ? path : '/'
   }
   const [route, setRoute] = useState(cleanPath)
+  const [transitioning, setTransitioning] = useState(false)
   useEffect(() => {
     const update = () => setRoute(cleanPath())
     window.addEventListener('popstate', update)
     return () => window.removeEventListener('popstate', update)
   }, [])
   const navigate = (path) => {
-    const commit = () => {
-      window.history.pushState({}, '', path)
-      setRoute(path)
-    }
     if (path === route) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
+    const commit = () => {
+      window.history.pushState({}, '', path)
+      setRoute(path)
+      window.scrollTo({ top: 0 })
+    }
     if (document.startViewTransition) {
+      setTransitioning(true)
       const transition = document.startViewTransition(commit)
-      transition.finished.finally(() => window.scrollTo({ top: 0, behavior: 'smooth' }))
+      transition.finished.finally(() => setTransitioning(false))
     } else {
+      setTransitioning(true)
       commit()
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setTransitioning(false))
+      })
     }
   }
-  return [route, navigate]
+  return [route, navigate, transitioning]
 }
 
 function Reveal({ children, className = '', delay = 0 }) {
@@ -80,8 +86,8 @@ function Reveal({ children, className = '', delay = 0 }) {
 function Logo({ light = false }) {
   return (
     <div className={`logo ${light ? 'logo-light' : ''}`}>
-      <span className="logo-mark"><img src="/assets/jmgl-logo.png" alt="" /></span>
-      <span className="logo-word"><b>JMGL</b><small>Global Logistics</small></span>
+      <img className="logo-img" src="/assets/jmgl-logo.png" alt="JM Global Logistics" />
+      <span className="logo-word"><b>JM Global</b><small>Logistics Pvt. Ltd.</small></span>
     </div>
   )
 }
@@ -140,45 +146,78 @@ function Button({ children, variant = 'dark', onClick, type = 'button' }) {
   return <button type={type} className={`btn btn-${variant}`} onClick={onClick}>{children}</button>
 }
 
-function TrackPanel() {
-  const [tracking, setTracking] = useState('')
-  const [result, setResult] = useState(null)
-  const track = () => {
-    if (!tracking.trim()) return setResult('error')
-    setResult('loading')
-    setTimeout(() => setResult('found'), 900)
+function QuotePanel({ onQuote }) {
+  const [form, setForm] = useState({ from: '', to: '', service: 'Ocean Freight' })
+  const [sent, setSent] = useState(false)
+  const submit = () => {
+    if (!form.from.trim() || !form.to.trim()) return
+    composeEmail(`Quick quote: ${form.from} → ${form.to}`, [
+      `Service: ${form.service}`,
+      `Origin: ${form.from}`,
+      `Destination: ${form.to}`,
+      '',
+      'Please provide a quote for this route.',
+    ])
+    setSent(true)
+    setTimeout(() => setSent(false), 4000)
   }
   return (
-    <div className="track-panel">
-      <div className="track-label"><PackageCheck size={20} /><span>Track your shipment</span></div>
-      <div className="track-input">
-        <input value={tracking} onChange={(e) => setTracking(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && track()} placeholder="Enter tracking or container number" />
-        <button onClick={track}>{result === 'loading' ? <span className="spinner" /> : <Search size={17} />} Track</button>
-      </div>
-      {result === 'error' && <div className="track-toast error">Please enter a tracking number.</div>}
-      {result === 'found' && (
-        <div className="track-toast">
-          <span className="pulse-dot" />
-          <div><b>Shipment in transit</b><small>Latest scan: Nhava Sheva Port · Updated 18 min ago</small></div>
-          <ChevronRight size={18} />
+    <div className="quote-panel">
+      <div className="quote-panel-label"><Mail size={18} /><span>Get a quick quote</span></div>
+      <div className="quote-panel-fields">
+        <div className="quote-field">
+          <label>From</label>
+          <input value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} placeholder="Origin city or port" />
         </div>
-      )}
+        <div className="quote-field">
+          <label>To</label>
+          <input value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder="Destination city or port" />
+        </div>
+        <div className="quote-field quote-field-service">
+          <label>Mode</label>
+          <select value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
+            <option>Ocean Freight</option>
+            <option>Air Freight</option>
+            <option>Ground Transportation</option>
+          </select>
+        </div>
+        <button className="quote-panel-btn" onClick={submit}>
+          {sent ? <><Check size={15} /> Sent</> : <><ArrowRight size={15} /> Get Quote</>}
+        </button>
+      </div>
+      <button className="quote-panel-expand" onClick={onQuote}>Need a detailed quote? <ChevronRight size={14} /></button>
     </div>
   )
 }
 
 function Home({ navigate, onQuote }) {
   const previewImages = ['/assets/port-operations.webp', '/assets/air-freight.webp', '/assets/highway-truck.webp']
+  const videoRef = useRef(null)
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const handleError = () => {
+      video.style.display = 'none'
+    }
+    video.addEventListener('error', handleError)
+    const source = video.querySelector('source')
+    if (source) source.addEventListener('error', handleError)
+    return () => {
+      video.removeEventListener('error', handleError)
+      if (source) source.removeEventListener('error', handleError)
+    }
+  }, [])
   return (
     <div className="home-immersive">
       <div className="home-media" aria-hidden="true">
-        <video autoPlay muted loop playsInline poster="/assets/jmgl-ocean-loop.gif">
+        <video ref={videoRef} autoPlay muted loop playsInline poster="/assets/jmgl-ocean-loop.gif">
           <source src="/assets/jmgl-ocean-loop.mp4" type="video/mp4" />
         </video>
       </div>
       <section className="hero">
         <div className="hero-grid" />
         <div className="hero-glow" />
+        <div className="hero-shimmer" />
         <div className="hero-route route-a" />
         <div className="hero-route route-b" />
         <div className="hero-content">
@@ -188,16 +227,7 @@ function Home({ navigate, onQuote }) {
             <p>Intelligent freight solutions across ocean, air and ground—built around your business, delivered without compromise.</p>
             <div className="hero-actions">
               <Button variant="light" onClick={() => navigate('/services')}>Explore services <ArrowRight size={17} /></Button>
-              <button className="text-action" onClick={onQuote}><span><Play size={13} fill="currentColor" /></span> Get a quote</button>
             </div>
-          </div>
-          <div className="hero-brand-orbit">
-            <span className="brand-ring ring-one" />
-            <span className="brand-ring ring-two" />
-            <div className="hero-brand-logo"><img src="/assets/jmgl-logo.png" alt="JMGL" /></div>
-            <span className="orbit-label label-one">OCEAN</span>
-            <span className="orbit-label label-two">AIR</span>
-            <span className="orbit-label label-three">GROUND</span>
           </div>
           <div className="hero-status">
             <span className="status-pulse" />
@@ -205,7 +235,7 @@ function Home({ navigate, onQuote }) {
           </div>
         </div>
         <div className="hero-index">01 — 05</div>
-        <TrackPanel />
+        <QuotePanel onQuote={onQuote} />
       </section>
 
       <section className="trust-strip home-trust-strip">
@@ -277,19 +307,30 @@ function Home({ navigate, onQuote }) {
 }
 
 function Process() {
+  const stepIcons = [FileText, CalendarCheck, Ship, Truck]
   return (
     <section className="process-section">
       <div className="process-watermark"><img src="/assets/jmgl-logo.png" alt="" /></div>
       <div className="section process-inner">
         <Reveal><SectionTitle eyebrow="How it works" title="From quote to delivered." copy="A clear, coordinated process. No handoffs into the unknown." /></Reveal>
         <div className="process-line">
-          {processSteps.map(([number, title, copy], i) => (
-            <Reveal className="process-step" delay={i * 100} key={number}>
-              <div className="step-number"><span>{number}</span><i /></div>
-              <div><h3>{title}</h3><p>{copy}</p></div>
-              {i < 3 && <MoveRight className="step-arrow" />}
-            </Reveal>
-          ))}
+          {processSteps.map(([number, title, copy], i) => {
+            const StepIcon = stepIcons[i]
+            return (
+              <Reveal className="process-step" delay={i * 120} key={number}>
+                <div className="step-number">
+                  <span className="step-icon"><StepIcon size={20} /></span>
+                  <span className="step-num">{number}</span>
+                  <i />
+                  <i className="step-ring-2" />
+                </div>
+                <div className="step-body">
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
+                </div>
+              </Reveal>
+            )
+          })}
         </div>
       </div>
     </section>
@@ -332,14 +373,14 @@ function PageHero({ eyebrow, title, copy, children, className = '', image }) {
 function About({ onQuote }) {
   return (
     <>
-      <PageHero className="about-page-hero" image="/assets/port-operations.webp" eyebrow="Who we are" title={<>Global reach.<br /><em>Human commitment.</em></>} copy="JM Global Logistics is an India-based logistics partner connecting businesses, markets and people through smart, reliable supply chains.">
-        <div className="page-hero-badge"><Sparkles size={19} /> 12+ years moving what matters</div>
+      <PageHero className="about-page-hero" image="/assets/port-operations.webp" eyebrow="Who we are" title={<>Global reach.<br /><em>Human commitment.</em></>} copy="JM Global Logistics Pvt. Ltd. is an India-based logistics partner connecting businesses, markets and people through smart, reliable supply chains.">
+        <div className="page-hero-badge"><Sparkles size={19} /> 14+ years moving what matters</div>
       </PageHero>
       <section className="section about-story about-story-v2">
         <Reveal className="about-mosaic">
           <div className="mosaic-main"><img src="/assets/highway-truck.webp" alt="Freight truck traveling through the mountains" /></div>
           <div className="mosaic-small"><img src="/assets/air-freight.webp" alt="International air freight aircraft" /></div>
-          <div className="mosaic-badge"><strong>12+</strong><span>years of<br />dependable delivery</span></div>
+          <div className="mosaic-badge"><strong>14+</strong><span>years of<br />dependable delivery</span></div>
         </Reveal>
         <Reveal className="about-copy">
           <SectionTitle eyebrow="Our story" title="Built close to the cargo. Focused on the customer." />
@@ -675,13 +716,17 @@ function Footer({ navigate, onQuote }) {
         <div className="footer-links"><h4>Services</h4>{services.slice(0, 4).map((service) => <button key={service.title} onClick={() => navigate('/services')}>{service.title}</button>)}</div>
         <div className="footer-contact"><h4>Get in touch</h4><a href="mailto:info@jmgl.co.in">info@jmgl.co.in</a><a href="tel:+919896318688">+91 9896318688</a><span>India</span></div>
       </div>
-      <div className="section footer-bottom"><span>© 2026 JM Global Logistics. All rights reserved.</span><span>Built to move business forward.</span></div>
+      <div className="section footer-bottom">
+        <span>© 2026 JM Global Logistics Pvt. Ltd. All rights reserved.</span>
+        <span className="footer-credit">Website made by <a href="https://bananatruck.site" target="_blank" rel="noopener noreferrer">Keshav Jindal</a></span>
+        <span>Built to move business forward.</span>
+      </div>
     </footer>
   )
 }
 
 export default function App() {
-  const [route, navigate] = useRoute()
+  const [route, navigate, transitioning] = useRoute()
   const [quoteOpen, setQuoteOpen] = useState(false)
   const pages = {
     '/': <Home navigate={navigate} onQuote={() => setQuoteOpen(true)} />,
@@ -691,9 +736,9 @@ export default function App() {
     '/contact': <Contact />,
   }
   return (
-    <div className="app">
+    <div className={`app ${transitioning ? 'is-transitioning' : ''}`}>
       <Header route={route} navigate={navigate} onQuote={() => setQuoteOpen(true)} />
-      <main key={route} className="page-transition">{pages[route]}</main>
+      <main key={route} className="page-enter">{pages[route]}</main>
       <Footer navigate={navigate} onQuote={() => setQuoteOpen(true)} />
       <QuoteModal open={quoteOpen} onClose={() => setQuoteOpen(false)} />
     </div>
