@@ -14,7 +14,7 @@ const paths = {
   '/contact': 'Contact',
 }
 
-const CONTACT_EMAIL = 'info@jmgl.co.in'
+const CONTACT_EMAIL = 'ashwani.jindal@jmgl.co.in'
 
 function composeEmail(subject, lines) {
   const body = lines.filter(Boolean).join('\n')
@@ -238,9 +238,21 @@ function Home({ navigate, onQuote }) {
         <QuotePanel onQuote={onQuote} />
       </section>
 
-      <section className="trust-strip home-trust-strip">
-        <span>Trusted by businesses worldwide</span>
-        {['ARCADIA', 'NORTHSTAR', 'VERTEX', 'KINETIC', 'MERIDIAN'].map((brand) => <b key={brand}>{brand}</b>)}
+      <section className="trust-strip home-trust-strip" aria-label="Trusted by companies worldwide">
+        <div className="trust-marquee">
+          <div className="trust-marquee-track">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <span key={i} className="marquee-group">
+                <b>Trusted by companies worldwide</b>
+                <i className="marquee-dot">•</i>
+                <span>Global Logistics, Precisely Delivered</span>
+                <i className="marquee-dot">•</i>
+                <span>150+ Active Routes</span>
+                <i className="marquee-dot">•</i>
+              </span>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="section why-section">
