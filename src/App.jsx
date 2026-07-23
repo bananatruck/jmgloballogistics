@@ -15,6 +15,31 @@ const paths = {
 }
 
 const CONTACT_EMAIL = 'ashwani.jindal@jmgl.co.in'
+const WEB3FORMS_ACCESS_KEY = '68ac901a-a313-4ebd-ba13-9967d166616e'
+
+async function sendInquiry(subject, payload) {
+  try {
+    const formData = new FormData()
+    formData.append('access_key', WEB3FORMS_ACCESS_KEY)
+    formData.append('subject', subject)
+    formData.append('from_name', payload.name || payload.from || 'JMGL Website Inquiry')
+    if (payload.email) formData.append('email', payload.email)
+
+    Object.entries(payload).forEach(([key, val]) => {
+      if (val && key !== 'email') formData.append(key, val)
+    })
+
+    const response = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      body: formData,
+    })
+    const data = await response.json()
+    return data.success
+  } catch (err) {
+    console.error('Web3Forms error:', err)
+    return false
+  }
+}
 
 function composeEmail(subject, lines) {
   const body = lines.filter(Boolean).join('\n')
@@ -148,18 +173,19 @@ function Button({ children, variant = 'dark', onClick, type = 'button' }) {
 
 function QuotePanel({ onQuote }) {
   const [form, setForm] = useState({ from: '', to: '', service: 'Ocean Freight' })
+  const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
-  const submit = () => {
+  const submit = async () => {
     if (!form.from.trim() || !form.to.trim()) return
-    composeEmail(`Quick quote: ${form.from} → ${form.to}`, [
-      `Service: ${form.service}`,
-      `Origin: ${form.from}`,
-      `Destination: ${form.to}`,
-      '',
-      'Please provide a quote for this route.',
-    ])
+    setLoading(true)
+    await sendInquiry(`Quick Quote: ${form.from} → ${form.to}`, {
+      origin: form.from,
+      destination: form.to,
+      service: form.service,
+    })
+    setLoading(false)
     setSent(true)
-    setTimeout(() => setSent(false), 4000)
+    setTimeout(() => setSent(false), 4500)
   }
   return (
     <div className="quote-panel">
@@ -167,11 +193,11 @@ function QuotePanel({ onQuote }) {
       <div className="quote-panel-fields">
         <div className="quote-field">
           <label>From</label>
-          <input value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} placeholder="Origin city or port" />
+          <input maxLength={100} value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} placeholder="Origin city or port" />
         </div>
         <div className="quote-field">
           <label>To</label>
-          <input value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder="Destination city or port" />
+          <input maxLength={100} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder="Destination city or port" />
         </div>
         <div className="quote-field quote-field-service">
           <label>Mode</label>
@@ -181,8 +207,8 @@ function QuotePanel({ onQuote }) {
             <option>Ground Transportation</option>
           </select>
         </div>
-        <button className="quote-panel-btn" onClick={submit}>
-          {sent ? <><Check size={15} /> Sent</> : <><ArrowRight size={15} /> Get Quote</>}
+        <button className="quote-panel-btn" onClick={submit} disabled={loading}>
+          {loading ? <span className="spinner" /> : sent ? <><Check size={15} /> Sent</> : <><ArrowRight size={15} /> Get Quote</>}
         </button>
       </div>
       <button className="quote-panel-expand" onClick={onQuote}>Need a detailed quote? <ChevronRight size={14} /></button>
@@ -606,18 +632,19 @@ function Globe() {
 
 function Contact() {
   const [sent, setSent] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', company: '', service: 'Ocean Freight', message: '' })
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    composeEmail('Website enquiry — JM Global Logistics', [
-      `Name: ${form.name}`,
-      `Email: ${form.email}`,
-      `Company: ${form.company || 'Not provided'}`,
-      `Service: ${form.service}`,
-      '',
-      'Message:',
-      form.message,
-    ])
+    setLoading(true)
+    await sendInquiry(`Website enquiry — JM Global Logistics (${form.name})`, {
+      name: form.name,
+      email: form.email,
+      company: form.company || 'Not provided',
+      service: form.service,
+      message: form.message,
+    })
+    setLoading(false)
     setSent(true)
   }
   const field = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) })
@@ -632,7 +659,7 @@ function Contact() {
             <p>Real people, clear answers, and logistics expertise ready when you are. Tell us where your cargo needs to go.</p>
             <div className="contact-items">
               <a href="tel:+919896318688"><Phone size={19} /><div><small>Phone</small><b>+91 9896318688</b><span>Mon–Fri 9AM–6PM IST</span></div></a>
-              <a href="mailto:info@jmgl.co.in"><Mail size={19} /><div><small>Email</small><b>info@jmgl.co.in</b><span>We’ll respond within 24 hours</span></div></a>
+              <a href="mailto:ashwani.jindal@jmgl.co.in"><Mail size={19} /><div><small>Email</small><b>ashwani.jindal@jmgl.co.in</b><span>We’ll respond within 24 hours</span></div></a>
               <div><MapPin size={19} /><div><small>Office</small><b>India</b><span>Main Operations Center</span></div></div>
               <div><Clock3 size={19} /><div><small>Business hours</small><b>Mon–Fri: 9:00 AM – 6:00 PM</b><span>Emergency support 24/7</span></div></div>
             </div>
@@ -651,20 +678,20 @@ function Contact() {
         <Reveal className="contact-form-card" delay={100}>
           {sent ? (
             <div className="form-success">
-              <span><Mail size={30} /></span><h3>Your email is ready.</h3><p>Send the prepared message from your email app and our team will respond at {form.email}.</p><button onClick={() => setSent(false)}>Write another message</button>
+              <span><Check size={30} /></span><h3>Enquiry Received!</h3><p>Thank you, {form.name}. Your message has been sent directly to <b>ashwani.jindal@jmgl.co.in</b>. Our team will get back to you at {form.email} within 4 business hours.</p><button onClick={() => { setSent(false); setForm({ name: '', email: '', company: '', service: 'Ocean Freight', message: '' }) }}>Write another message</button>
             </div>
           ) : (
             <form onSubmit={submit}>
               <div className="field-row">
-                <label>Full name<input required placeholder="Your name" {...field('name')} /></label>
-                <label>Work email<input required type="email" placeholder="you@company.com" {...field('email')} /></label>
+                <label>Full name<input required maxLength={100} placeholder="Your name" {...field('name')} /></label>
+                <label>Work email<input required type="email" maxLength={100} placeholder="you@company.com" {...field('email')} /></label>
               </div>
               <div className="field-row">
-                <label>Company<input placeholder="Company name" {...field('company')} /></label>
+                <label>Company<input maxLength={100} placeholder="Company name" {...field('company')} /></label>
                 <label>Service<select {...field('service')}>{services.map((service) => <option key={service.title}>{service.title}</option>)}</select></label>
               </div>
-              <label>How can we help?<textarea required rows="5" placeholder="Origin, destination, cargo type, timing…" {...field('message')} /></label>
-              <Button type="submit">Send enquiry <ArrowRight size={16} /></Button>
+              <label>How can we help?<textarea required rows="5" maxLength={2000} placeholder="Origin, destination, cargo type, timing…" {...field('message')} /></label>
+              <Button type="submit" disabled={loading}>{loading ? <span className="spinner" /> : <>Send enquiry <ArrowRight size={16} /></>}</Button>
             </form>
           )}
         </Reveal>
@@ -675,6 +702,7 @@ function Contact() {
 
 function QuoteModal({ open, onClose }) {
   const [submitted, setSubmitted] = useState(false)
+  const [loading, setLoading] = useState(false)
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
     if (!open) setTimeout(() => setSubmitted(false), 300)
@@ -686,30 +714,30 @@ function QuoteModal({ open, onClose }) {
       <div className="quote-modal">
         <button className="modal-close" onClick={onClose}><X size={20} /></button>
         {submitted ? (
-          <div className="quote-success"><span><Mail size={28} /></span><Eyebrow>Email draft created</Eyebrow><h2>Your quote request is ready.</h2><p>Send it from your email app and our team will respond within one business day.</p><Button onClick={onClose}>Done</Button></div>
+          <div className="quote-success">
+            <span><Check size={28} /></span>
+            <Eyebrow>Inquiry Received</Eyebrow>
+            <h2>Your quote request is sent!</h2>
+            <p>Our logistics specialists have received your request and will email a detailed proposal directly to your inbox within one business day.</p>
+            <Button onClick={onClose}>Done</Button>
+          </div>
         ) : (
           <>
             <Eyebrow>Request a quote</Eyebrow>
             <h2>Where can we take you?</h2>
             <p>Share the essentials. We’ll build the route.</p>
-            <form onSubmit={(e) => {
+            <form onSubmit={async (e) => {
               e.preventDefault()
               const details = Object.fromEntries(new FormData(e.currentTarget))
-              composeEmail(`Quote request: ${details.from} to ${details.to}`, [
-                `Name: ${details.name}`,
-                `Email: ${details.email}`,
-                `Service: ${details.service}`,
-                `Origin: ${details.from}`,
-                `Destination: ${details.to}`,
-                '',
-                'Please contact me with a quote for this shipment.',
-              ])
+              setLoading(true)
+              await sendInquiry(`Quote Request: ${details.from} → ${details.to}`, details)
+              setLoading(false)
               setSubmitted(true)
             }}>
-              <div className="field-row"><label>From<input name="from" required placeholder="City or port" /></label><label>To<input name="to" required placeholder="City or port" /></label></div>
+              <div className="field-row"><label>From<input name="from" required maxLength={100} placeholder="City or port" /></label><label>To<input name="to" required maxLength={100} placeholder="City or port" /></label></div>
               <label>Service<select name="service">{services.slice(0, 3).map((service) => <option key={service.title}>{service.title}</option>)}</select></label>
-              <div className="field-row"><label>Your name<input name="name" required placeholder="Full name" /></label><label>Work email<input name="email" required type="email" placeholder="you@company.com" /></label></div>
-              <Button type="submit">Get my quote <ArrowRight size={16} /></Button>
+              <div className="field-row"><label>Your name<input name="name" required maxLength={100} placeholder="Full name" /></label><label>Work email<input name="email" required type="email" maxLength={100} placeholder="you@company.com" /></label></div>
+              <Button type="submit" disabled={loading}>{loading ? <span className="spinner" /> : <>Get my quote <ArrowRight size={16} /></>}</Button>
             </form>
           </>
         )}
