@@ -19,22 +19,25 @@ const WEB3FORMS_ACCESS_KEY = '68ac901a-a313-4ebd-ba13-9967d166616e'
 
 async function sendInquiry(subject, payload) {
   try {
-    const formData = new FormData()
-    formData.append('access_key', WEB3FORMS_ACCESS_KEY)
-    formData.append('subject', subject)
-    formData.append('from_name', payload.name || payload.from || 'JMGL Website Inquiry')
-    if (payload.email) formData.append('email', payload.email)
-
-    Object.entries(payload).forEach(([key, val]) => {
-      if (val && key !== 'email') formData.append(key, val)
-    })
+    const dataToSend = {
+      access_key: WEB3FORMS_ACCESS_KEY,
+      subject: subject,
+      from_name: payload.name || payload.email || payload.from || 'JMGL Website Inquiry',
+      replyto: payload.email || '',
+      email: payload.email || '',
+      ...payload,
+    }
 
     const response = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
-      body: formData,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(dataToSend),
     })
     const data = await response.json()
-    return data.success
+    return Boolean(data.success)
   } catch (err) {
     console.error('Web3Forms error:', err)
     return false
@@ -131,25 +134,28 @@ function Header({ route, navigate, onQuote }) {
     setMenu(false)
   }
   return (
-    <header className={`site-header ${route === '/' && !scrolled ? 'over-hero' : ''} ${scrolled ? 'is-scrolled' : ''}`}>
-      <div className="nav-wrap">
-        <button className="logo-button" onClick={() => go('/')} aria-label="JM Global Logistics home">
-          <Logo light={route === '/' && !scrolled} />
-        </button>
-        <nav className={`main-nav ${menu ? 'open' : ''}`} aria-label="Main navigation">
-          {Object.entries(paths).map(([path, label]) => (
-            <button className={route === path ? 'active' : ''} onClick={() => go(path)} key={path}>{label}</button>
-          ))}
-          <button className="mobile-quote" onClick={() => { onQuote(); setMenu(false) }}>Request a Quote</button>
-        </nav>
-        <div className="nav-actions">
-          <button className="nav-quote" onClick={onQuote}>Request a Quote <ArrowRight size={15} /></button>
-          <button className="menu-button" onClick={() => setMenu(!menu)} aria-label="Toggle navigation">
-            {menu ? <X /> : <Menu />}
+    <>
+      <header className={`site-header ${route === '/' && !scrolled ? 'over-hero' : ''} ${scrolled ? 'is-scrolled' : ''}`}>
+        <div className="nav-wrap">
+          <button className="logo-button" onClick={() => go('/')} aria-label="JM Global Logistics home">
+            <Logo light={route === '/' && !scrolled} />
           </button>
+          <nav className={`main-nav ${menu ? 'open' : ''}`} aria-label="Main navigation">
+            {Object.entries(paths).map(([path, label]) => (
+              <button className={route === path ? 'active' : ''} onClick={() => go(path)} key={path}>{label}</button>
+            ))}
+            <button className="mobile-quote" onClick={() => { onQuote(); setMenu(false) }}>Request a Quote</button>
+          </nav>
+          <div className="nav-actions">
+            <button className="nav-quote" onClick={onQuote}>Request a Quote <ArrowRight size={15} /></button>
+            <button className="menu-button" onClick={() => setMenu(!menu)} aria-label="Toggle navigation">
+              {menu ? <X /> : <Menu />}
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      {menu && <div className="mobile-nav-backdrop" onClick={() => setMenu(false)} />}
+    </>
   )
 }
 
@@ -172,32 +178,45 @@ function Button({ children, variant = 'dark', onClick, type = 'button' }) {
 }
 
 function QuotePanel({ onQuote }) {
-  const [form, setForm] = useState({ from: '', to: '', service: 'Ocean Freight' })
+  const [form, setForm] = useState({ from: '', to: '', service: 'Ocean Freight', email: '' })
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
-  const submit = async () => {
-    if (!form.from.trim() || !form.to.trim()) return
+  const [error, setError] = useState('')
+
+  const submit = async (e) => {
+    if (e) e.preventDefault()
+    if (!form.from.trim() || !form.to.trim() || !form.email.trim()) {
+      setError('Please fill out origin, destination, and email.')
+      return
+    }
+    setError('')
     setLoading(true)
-    await sendInquiry(`Quick Quote: ${form.from} → ${form.to}`, {
+    const success = await sendInquiry(`Quick Quote: ${form.from} → ${form.to}`, {
       origin: form.from,
       destination: form.to,
       service: form.service,
+      email: form.email,
     })
     setLoading(false)
-    setSent(true)
-    setTimeout(() => setSent(false), 4500)
+    if (success) {
+      setSent(true)
+      setTimeout(() => setSent(false), 5000)
+    } else {
+      setError('Failed to send inquiry. Please try again.')
+    }
   }
+
   return (
     <div className="quote-panel">
       <div className="quote-panel-label"><Mail size={18} /><span>Get a quick quote</span></div>
-      <div className="quote-panel-fields">
+      <form onSubmit={submit} className="quote-panel-fields">
         <div className="quote-field">
           <label>From</label>
-          <input maxLength={100} value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} placeholder="Origin city or port" />
+          <input required maxLength={100} value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} placeholder="Origin city or port" />
         </div>
         <div className="quote-field">
           <label>To</label>
-          <input maxLength={100} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder="Destination city or port" />
+          <input required maxLength={100} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} placeholder="Destination city or port" />
         </div>
         <div className="quote-field quote-field-service">
           <label>Mode</label>
@@ -207,11 +226,16 @@ function QuotePanel({ onQuote }) {
             <option>Ground Transportation</option>
           </select>
         </div>
-        <button className="quote-panel-btn" onClick={submit} disabled={loading}>
+        <div className="quote-field">
+          <label>Work Email</label>
+          <input required type="email" maxLength={100} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@company.com" />
+        </div>
+        <button type="submit" className="quote-panel-btn" disabled={loading}>
           {loading ? <span className="spinner" /> : sent ? <><Check size={15} /> Sent</> : <><ArrowRight size={15} /> Get Quote</>}
         </button>
-      </div>
-      <button className="quote-panel-expand" onClick={onQuote}>Need a detailed quote? <ChevronRight size={14} /></button>
+      </form>
+      {error && <div className="quote-panel-error">{error}</div>}
+      <button type="button" className="quote-panel-expand" onClick={onQuote}>Need a detailed quote? <ChevronRight size={14} /></button>
     </div>
   )
 }
