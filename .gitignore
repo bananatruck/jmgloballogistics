@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+
+# Replaced by jmgl-ocean-loop.mp4 and a 72 KB poster frame
+public/assets/jmgl-ocean-loop.gif
