@@ -1,25 +1,15 @@
 import { useState } from 'react'
 import { ArrowRight, Check, Clock3, Mail, MapPin, Phone } from 'lucide-react'
 import { services } from '../data'
-import { sendInquiry } from '../inquiry'
+import { SendFailed, useInquiry } from '../quotes'
 import { Button, Eyebrow, Reveal, SectionTitle } from '../ui'
 
 export default function Contact() {
-  const [sent, setSent] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const inquiry = useInquiry()
   const [form, setForm] = useState({ name: '', email: '', company: '', service: 'Ocean Freight', message: '' })
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault()
-    setLoading(true)
-    await sendInquiry(`Website enquiry — JM Global Logistics (${form.name})`, {
-      name: form.name,
-      email: form.email,
-      company: form.company || 'Not provided',
-      service: form.service,
-      message: form.message,
-    })
-    setLoading(false)
-    setSent(true)
+    inquiry.send(`Website enquiry: JM Global Logistics (${form.name})`, { ...form, company: form.company || 'Not provided' })
   }
   const field = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) })
   return (
@@ -39,7 +29,7 @@ export default function Contact() {
             </div>
           </Reveal>
           <Reveal className="contact-brand-panel" delay={100}>
-            <img src="/assets/jmgl-logo.png" alt="JM Global Logistics" />
+            <img src="/assets/jmgl-logo.webp" width="400" height="400" alt="" />
             <div><span className="status-pulse" /><b>Operations online</b><small>Emergency support available 24/7</small></div>
           </Reveal>
         </div>
@@ -50,22 +40,23 @@ export default function Contact() {
           <div className="response-note"><span><Check size={16} /></span><p><b>Fast response</b><br />Most enquiries answered within 4 business hours.</p></div>
         </Reveal>
         <Reveal className="contact-form-card" delay={100}>
-          {sent ? (
-            <div className="form-success">
-              <span><Check size={30} /></span><h3>Enquiry Received!</h3><p>Thank you, {form.name}. Your message has been sent directly to <b>ashwani.jindal@jmgl.co.in</b>. Our team will get back to you at {form.email} within 4 business hours.</p><button onClick={() => { setSent(false); setForm({ name: '', email: '', company: '', service: 'Ocean Freight', message: '' }) }}>Write another message</button>
+          {inquiry.status === 'sent' ? (
+            <div className="form-success" role="status">
+              <span><Check size={30} /></span><h2>Enquiry Received!</h2><p>Thank you, {form.name}. Your message has been sent directly to <b>ashwani.jindal@jmgl.co.in</b>. Our team will get back to you at {form.email} within 4 business hours.</p><button onClick={() => { inquiry.reset(); setForm({ name: '', email: '', company: '', service: 'Ocean Freight', message: '' }) }}>Write another message</button>
             </div>
           ) : (
             <form onSubmit={submit}>
               <div className="field-row">
-                <label>Full name<input required maxLength={100} placeholder="Your name" {...field('name')} /></label>
-                <label>Work email<input required type="email" maxLength={100} placeholder="you@company.com" {...field('email')} /></label>
+                <label>Full name<input required maxLength={100} autoComplete="name" placeholder="Your name" {...field('name')} /></label>
+                <label>Work email<input required type="email" maxLength={100} autoComplete="email" placeholder="you@company.com" {...field('email')} /></label>
               </div>
               <div className="field-row">
-                <label>Company<input maxLength={100} placeholder="Company name" {...field('company')} /></label>
+                <label>Company<input maxLength={100} autoComplete="organization" placeholder="Company name" {...field('company')} /></label>
                 <label>Service<select {...field('service')}>{services.map((service) => <option key={service.title}>{service.title}</option>)}</select></label>
               </div>
               <label>How can we help?<textarea required rows="5" maxLength={2000} placeholder="Origin, destination, cargo type, timing…" {...field('message')} /></label>
-              <Button type="submit" disabled={loading}>{loading ? <span className="spinner" /> : <>Send enquiry <ArrowRight size={16} /></>}</Button>
+              <SendFailed inquiry={inquiry} />
+              <Button type="submit" disabled={inquiry.status === 'sending'}>{inquiry.status === 'sending' ? 'Sending…' : <>Send enquiry <ArrowRight size={16} /></>}</Button>
             </form>
           )}
         </Reveal>

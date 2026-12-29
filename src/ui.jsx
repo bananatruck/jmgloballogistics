@@ -1,7 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck, FileText, Menu, Ship, Truck, X } from 'lucide-react'
 import { processSteps, services } from './data'
 import { paths } from './paths'
+
+export const NavigateContext = createContext(() => {})
+
+/** A normal link that changes page without a reload. */
+export function Link({ to, onClick, ...props }) {
+  const navigate = useContext(NavigateContext)
+  const follow = (e) => {
+    onClick?.()
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    navigate(to)
+  }
+  return <a href={to} onClick={follow} {...props} />
+}
+
+export function LinkButton({ to, variant = 'dark', children }) {
+  return <Link to={to} className={`btn btn-${variant}`}>{children}</Link>
+}
 
 export function Reveal({ children, className = '', delay = 0 }) {
   const ref = useRef(null)
@@ -31,13 +49,13 @@ export function Reveal({ children, className = '', delay = 0 }) {
 export function Logo({ light = false }) {
   return (
     <div className={`logo ${light ? 'logo-light' : ''}`}>
-      <img className="logo-img" src="/assets/jmgl-logo.png" alt="JM Global Logistics" />
-      <span className="logo-word"><b>JM Global</b><small>Logistics Pvt. Ltd.</small></span>
+      <img className="logo-img" src="/assets/jmgl-logo.webp" width="400" height="400" alt="" />
+      <span className="logo-word"><b>JM Global</b> <small>Logistics Pvt. Ltd.</small></span>
     </div>
   )
 }
 
-export function Header({ route, navigate, onQuote }) {
+export function Header({ route, onQuote }) {
   const [menu, setMenu] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
@@ -46,26 +64,23 @@ export function Header({ route, navigate, onQuote }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  const go = (path) => {
-    navigate(path)
-    setMenu(false)
-  }
+  const close = () => setMenu(false)
   return (
     <>
       <header className={`site-header ${route === '/' && !scrolled ? 'over-hero' : ''} ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="nav-wrap">
-          <button className="logo-button" onClick={() => go('/')} aria-label="JM Global Logistics home">
+          <Link to="/" className="logo-button" onClick={close} aria-label="JM Global Logistics Pvt. Ltd., home">
             <Logo light={route === '/' && !scrolled} />
-          </button>
-          <nav className={`main-nav ${menu ? 'open' : ''}`} aria-label="Main navigation">
+          </Link>
+          <nav className={`main-nav ${menu ? 'open' : ''}`} id="main-nav" aria-label="Main navigation">
             {Object.entries(paths).map(([path, label]) => (
-              <button className={route === path ? 'active' : ''} onClick={() => go(path)} key={path}>{label}</button>
+              <Link to={path} className={route === path ? 'active' : ''} aria-current={route === path ? 'page' : undefined} onClick={close} key={path}>{label}</Link>
             ))}
             <button className="mobile-quote" onClick={() => { onQuote(); setMenu(false) }}>Request a Quote</button>
           </nav>
           <div className="nav-actions">
             <button className="nav-quote" onClick={onQuote}>Request a Quote <ArrowRight size={15} /></button>
-            <button className="menu-button" onClick={() => setMenu(!menu)} aria-label="Toggle navigation">
+            <button className="menu-button" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu} aria-controls="main-nav">
               {menu ? <X /> : <Menu />}
             </button>
           </div>
@@ -97,12 +112,11 @@ export function Button({ children, variant = 'dark', onClick, type = 'button', d
 export function PageHero({ eyebrow, title, copy, children, className = '', image }) {
   return (
     <section className={`page-hero ${className}`} style={image ? { '--page-image': `url(${image})` } : undefined}>
-      <div className="page-hero-lines" />
       {image && <div className="page-hero-image" />}
-      <img className="page-brand-watermark" src="/assets/jmgl-logo.png" alt="" />
+      <img className="page-brand-watermark" src="/assets/jmgl-logo.webp" width="400" height="400" alt="" />
       <div className="section page-hero-inner">
         <Reveal>
-          <Eyebrow light>{eyebrow}</Eyebrow>
+          {eyebrow && <Eyebrow light>{eyebrow}</Eyebrow>}
           <h1>{title}</h1>
           <p>{copy}</p>
         </Reveal>
@@ -116,7 +130,6 @@ export function Process() {
   const stepIcons = [FileText, CalendarCheck, Ship, Truck]
   return (
     <section className="process-section">
-      <div className="process-watermark"><img src="/assets/jmgl-logo.png" alt="" /></div>
       <div className="section process-inner">
         <Reveal><SectionTitle eyebrow="How it works" title="From quote to delivered." copy="A clear, coordinated process. No handoffs into the unknown." /></Reveal>
         <div className="process-line">
@@ -127,8 +140,6 @@ export function Process() {
                 <div className="step-number">
                   <span className="step-icon"><StepIcon size={20} /></span>
                   <span className="step-num">{number}</span>
-                  <i />
-                  <i className="step-ring-2" />
                 </div>
                 <div className="step-body">
                   <h3>{title}</h3>
@@ -146,8 +157,7 @@ export function Process() {
 export function CtaBand({ onQuote }) {
   return (
     <section className="cta-band">
-      <div className="cta-orbit orbit-one" /><div className="cta-orbit orbit-two" />
-      <img className="cta-logo-mark" src="/assets/jmgl-logo.png" alt="" />
+      <img className="cta-logo-mark" src="/assets/jmgl-logo.webp" width="400" height="400" alt="" />
       <div className="section cta-content">
         <Eyebrow light>Ready when you are</Eyebrow>
         <h2>Let’s move your business forward.</h2>
@@ -158,15 +168,14 @@ export function CtaBand({ onQuote }) {
   )
 }
 
-export function Footer({ navigate, onQuote }) {
+export function Footer({ onQuote }) {
   return (
     <footer>
-      <img className="footer-logo-watermark" src="/assets/jmgl-logo.png" alt="" />
       <div className="section footer-top">
         <div className="footer-brand"><Logo light /><p>Global logistics, personally delivered.</p><button onClick={onQuote}>Start a shipment <ArrowRight size={15} /></button></div>
-        <div className="footer-links"><h4>Navigate</h4>{Object.entries(paths).map(([path, label]) => <button key={path} onClick={() => navigate(path)}>{label}</button>)}</div>
-        <div className="footer-links"><h4>Services</h4>{services.slice(0, 4).map((service) => <button key={service.title} onClick={() => navigate('/services')}>{service.title}</button>)}</div>
-        <div className="footer-contact"><h4>Get in touch</h4><a href="mailto:info@jmgl.co.in">info@jmgl.co.in</a><a href="tel:+919896318688">+91 9896318688</a><span>India</span></div>
+        <div className="footer-links"><h2>Navigate</h2>{Object.entries(paths).map(([path, label]) => <Link key={path} to={path}>{label}</Link>)}</div>
+        <div className="footer-links"><h2>Services</h2>{services.slice(0, 4).map((service) => <Link key={service.title} to="/services">{service.title}</Link>)}</div>
+        <div className="footer-contact"><h2>Get in touch</h2><a href="mailto:info@jmgl.co.in">info@jmgl.co.in</a><a href="tel:+919896318688">+91 9896318688</a><span>India</span></div>
       </div>
       <div className="section footer-bottom">
         <span>© 2026 JM Global Logistics Pvt. Ltd. All rights reserved.</span>

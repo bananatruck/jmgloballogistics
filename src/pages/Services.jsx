@@ -26,7 +26,7 @@ export default function Services({ onQuote }) {
             return (
               <Reveal className={`full-service-card service-tone-${i + 1}`} delay={(i % 2) * 80} key={service.title}>
                 <div className="full-service-media">
-                  <img src={serviceImages[i]} alt={`${service.title} logistics`} />
+                  <img loading="lazy" src={serviceImages[i]} alt="" />
                   <span />
                   <small>{service.code}</small>
                   <div><Icon size={28} /></div>

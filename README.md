@@ -1,6 +1,6 @@
 # JM Global Logistics
 
-Production website for [JM Global Logistics](https://www.jmgloballogistics.co.in/) — a five-page React/Vite marketing site with quote and tracking flows.
+Website for [JM Global Logistics](https://www.jmgloballogistics.co.in/): five pages, a quick quote form, a detailed quote form and a contact form.
 
 This is client work. List it under Experience, not as a software-project bullet.
 
@@ -8,11 +8,11 @@ This is client work. List it under Experience, not as a software-project bullet.
 
 | Path | Page |
 | --- | --- |
-| `/` | Home — hero, quote panel, network, service preview |
+| `/` | Home: quick quote, reasons, services, process |
 | `/about` | About |
 | `/services` | Services |
 | `/specifications` | Container specs with imperial/metric conversion |
-| `/contact` | Contact form |
+| `/contact` | Contact details and form |
 
 ## Run locally
 
@@ -22,35 +22,40 @@ cp .env.example .env.local   # then add VITE_WEB3FORMS_ACCESS_KEY
 npm run dev
 ```
 
-Open the local URL Vite prints.
+Build and test:
 
 ```bash
 npm run build
-npm run preview
+npm test        # checks the form code and the built pages in dist/
 ```
 
-`dist/` is a build artifact. Do not commit it.
+The build writes one HTML file per page, plus `sitemap.xml` and `404.html`, so every address works when opened directly. `dist/` is a build artifact. Do not commit it.
 
 ## Environment
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_WEB3FORMS_ACCESS_KEY` | Public Web3Forms access key for the quote and contact forms. Vite inlines it into the client bundle, which is how Web3Forms is designed to work from a static site. |
+| `VITE_WEB3FORMS_ACCESS_KEY` | Public Web3Forms access key for all three forms. Vite puts it in the client bundle, which is how Web3Forms is designed to work from a static site. |
 
-The previous key was committed in source and must be treated as compromised. Rotate it at [web3forms.com](https://web3forms.com), then put the new value in `.env.local` (local) and in the host's build environment (production). Restrict the key to `www.jmgloballogistics.co.in` in the dashboard.
+**Without this variable at build time, no form can send.** Set it in Vercel under Settings > Environment Variables for Production, then redeploy. When sending fails, the forms say so and offer an email with the details filled in.
+
+An older key was committed in source and must be treated as compromised. Rotate it at [web3forms.com](https://web3forms.com), and restrict the new one to `www.jmgloballogistics.co.in` in the dashboard.
 
 ## Structure
 
 ```
 src/
-  App.jsx                 shell: header, route, footer, quote modal
-  pages/                  Home, About, Services, Specifications, Contact
-  ui.jsx                  shared layout and chrome
-  quotes.jsx              quote panel and modal
+  App.jsx                 shell: header, route, footer, quote dialog
+  pages/                  Home, About, Services, Specifications, Contact, NotFound
+  ui.jsx                  shared layout and links
+  quotes.jsx              quote forms, and what they show when sending fails
   inquiry.js              Web3Forms client
+  meta.js                 page titles and descriptions
   data.js                 services, containers, copy
+scripts/prerender.mjs     writes the HTML files after the build
+test/                     form and page tests
 ```
 
 ## License
 
-Client site. Not licensed for reuse.
+Client site. Not licensed for reuse. The fonts in `public/fonts/` are under the SIL Open Font License.

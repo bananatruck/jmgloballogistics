@@ -17,8 +17,8 @@ export default function About({ onQuote }) {
       </PageHero>
       <section className="section about-story about-story-v2">
         <Reveal className="about-mosaic">
-          <div className="mosaic-main"><img src="/assets/highway-truck.webp" alt="Freight truck traveling through the mountains" /></div>
-          <div className="mosaic-small"><img src="/assets/air-freight.webp" alt="International air freight aircraft" /></div>
+          <div className="mosaic-main"><img loading="lazy" src="/assets/highway-truck.webp" alt="Freight truck traveling through the mountains" /></div>
+          <div className="mosaic-small"><img loading="lazy" src="/assets/air-freight.webp" alt="International air freight aircraft" /></div>
           <div className="mosaic-badge"><strong>14+</strong><span>years of<br />dependable delivery</span></div>
         </Reveal>
         <Reveal className="about-copy">
@@ -36,7 +36,7 @@ export default function About({ onQuote }) {
             <p>Ocean, air, road and customs expertise work as one connected operation—so your cargo never falls between handoffs.</p>
           </Reveal>
           <Reveal className="about-network-image" delay={100}>
-            <img src="/assets/container-yard.webp" alt="Global container network" />
+            <img loading="lazy" src="/assets/container-yard.webp" alt="Global container network" />
             {['Origin', 'In transit', 'Customs', 'Delivered'].map((label, i) => <span className={`network-node node-${i + 1}`} key={label}><i />{label}</span>)}
           </Reveal>
         </div>
@@ -47,7 +47,7 @@ export default function About({ onQuote }) {
           <div className="values-grid">
             {values.map((value, i) => (
               <Reveal className="value-card" delay={i * 80} key={value[0]}>
-                <span>{value[0]}</span><div className="value-orb" /><h3>{value[1]}</h3><p>{value[2]}</p><i className="value-line" />
+                <h3>{value[1]}</h3><p>{value[2]}</p>
               </Reveal>
             ))}
           </div>

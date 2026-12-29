@@ -2,29 +2,34 @@ import { useState } from 'react'
 import About from './pages/About'
 import Contact from './pages/Contact'
 import Home from './pages/Home'
+import NotFound from './pages/NotFound'
 import Services from './pages/Services'
 import Specifications from './pages/Specifications'
 import { QuoteModal } from './quotes'
-import { Footer, Header } from './ui'
+import { Footer, Header, NavigateContext } from './ui'
 import { useRoute } from './useRoute'
 
-export default function App() {
-  const [route, navigate, transitioning] = useRoute()
+export default function App({ initialRoute }) {
+  const [route, navigate] = useRoute(initialRoute)
   const [quoteOpen, setQuoteOpen] = useState(false)
   const openQuote = () => setQuoteOpen(true)
   const pages = {
-    '/': <Home navigate={navigate} onQuote={openQuote} />,
+    '/': <Home onQuote={openQuote} />,
     '/about': <About onQuote={openQuote} />,
     '/services': <Services onQuote={openQuote} />,
-    '/specifications': <Specifications navigate={navigate} />,
+    '/specifications': <Specifications />,
     '/contact': <Contact />,
+    404: <NotFound />,
   }
   return (
-    <div className={`app ${transitioning ? 'is-transitioning' : ''}`}>
-      <Header route={route} navigate={navigate} onQuote={openQuote} />
-      <main key={route} className="page-enter">{pages[route]}</main>
-      <Footer navigate={navigate} onQuote={openQuote} />
-      <QuoteModal open={quoteOpen} onClose={() => setQuoteOpen(false)} />
-    </div>
+    <NavigateContext.Provider value={navigate}>
+      <div className="app">
+        <a className="skip-link" href="#main">Skip to content</a>
+        <Header route={route} onQuote={openQuote} />
+        <main key={route} id="main" tabIndex={-1}>{pages[route]}</main>
+        <Footer onQuote={openQuote} />
+        {quoteOpen && <QuoteModal onClose={() => setQuoteOpen(false)} />}
+      </div>
+    </NavigateContext.Provider>
   )
 }
